@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EnderHost.pl — Hosting serwerów Minecraft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-void:#0b0713;
+    --bg-panel:#150e22;
+    --bg-panel-raised:#1b1230;
+    --stone:#2c1f42;
+    --stone-light:#3d2c5c;
+    --iron:#7cbf5e;
+    --gold:#e0623d;
+    --diamond:#b585ff;
+    --netherite:#ff5fae;
+    --text-primary:#eef0f3;
+    --text-muted:#8b8f9c;
+    --success:#6bcf7f;
+    --danger:#e0616b;
+    --font-display:'Space Grotesk', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(181,133,255,.08), transparent 45%),
+      radial-gradient(circle at 85% 15%, rgba(255,95,174,.06), transparent 40%),
+      var(--bg-void);
+    background-attachment:fixed;
+    color:var(--text-primary);
+    font-family:var(--font-body);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none;}
+  ul{list-style:none;}
+  button{font-family:inherit;cursor:pointer;border:none;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 32px;}
+  ::selection{background:var(--diamond);color:#1b0630;}
+
+  /* ---------- NAV ---------- */
+  header.nav{
+    position:sticky;top:0;z-index:100;
+    background:rgba(20,22,28,0.85);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--stone);
+  }
+  .nav-inner{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 32px;max-width:1180px;margin:0 auto;
+  }
+  .logo{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:20px;letter-spacing:-0.02em;}
+  .logo-mark{width:24px;height:24px;flex-shrink:0;filter:drop-shadow(0 0 6px rgba(181,133,255,.45));}
+  .logo-mark .pupil-core{animation:eyeGlow 3s ease-in-out infinite;}
+  @keyframes eyeGlow{0%,100%{opacity:.7;}50%{opacity:1;}}
+  @media (prefers-reduced-motion: reduce){ .logo-mark .pupil-core{animation:none;} }
+  .nav-links{display:flex;gap:36px;align-items:center;}
+  .nav-links a{font-size:14px;color:var(--text-muted);transition:color .15s;}
+  .nav-links a:hover{color:var(--text-primary);}
+  .btn{
+    font-family:var(--font-body);font-weight:600;font-size:14px;
+    padding:10px 20px;border-radius:4px;transition:transform .15s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease, color .15s ease;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn-primary{background:var(--diamond);color:#1b0630;box-shadow:0 2px 14px rgba(181,133,255,.28);}
+  .btn-primary:hover{background:#cdb0ff;transform:translateY(-1px);box-shadow:0 6px 20px rgba(181,133,255,.4);}
+  .btn-ghost{background:transparent;color:var(--text-primary);border:1px solid var(--stone-light);}
+  .btn-ghost:hover{border-color:var(--diamond);color:var(--diamond);transform:translateY(-1px);}
+
+  /* ---------- HERO ---------- */
+  .hero{padding:110px 0 80px;position:relative;overflow:hidden;}
+  .hero-inner{max-width:680px;margin:0 auto;text-align:center;}
+  .eyebrow{
+    font-family:var(--font-mono);font-size:12px;color:var(--diamond);
+    letter-spacing:.08em;text-transform:uppercase;margin-bottom:18px;display:flex;align-items:center;gap:8px;
+  }
+  .eyebrow::before{content:'';width:6px;height:6px;background:var(--diamond);display:inline-block;}
+  .hero-inner .eyebrow{justify-content:center;}
+  h1{
+    font-family:var(--font-display);font-weight:700;font-size:54px;line-height:1.08;
+    letter-spacing:-0.02em;margin-bottom:36px;
+  }
+  h1 .accent{color:var(--diamond);}
+  .hero p.lead{font-size:17px;color:var(--text-muted);max-width:460px;margin:0 auto 32px;}
+  .hero-ctas{display:flex;gap:14px;margin-bottom:40px;justify-content:center;}
+  .hero-stats{display:flex;gap:40px;padding-top:24px;border-top:1px solid var(--stone);justify-content:center;}
+  .hstat-num{font-family:var(--font-mono);font-weight:600;font-size:22px;color:var(--text-primary);}
+  .hstat-label{font-size:12px;color:var(--text-muted);}
+
+  /* ---------- SECTION SHARED ---------- */
+  section{padding:88px 0;}
+  .section-head{margin-bottom:48px;max-width:560px;}
+  .section-head .eyebrow{margin-bottom:14px;}
+  h2{font-family:var(--font-display);font-weight:700;font-size:34px;letter-spacing:-0.01em;margin-bottom:12px;}
+  .section-head p{color:var(--text-muted);font-size:15px;}
+  .section-head.center{max-width:620px;margin-left:auto;margin-right:auto;text-align:center;}
+  .giant-heading{
+    font-family:var(--font-display);font-weight:700;text-transform:uppercase;
+    font-size:48px;letter-spacing:.03em;margin-bottom:16px;
+  }
+  .giant-heading .accent{color:var(--diamond);}
+
+  /* ---------- HOW IT WORKS ---------- */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .step{
+    background:var(--bg-panel);border:1px solid var(--stone);border-radius:8px;padding:32px;
+    transition:border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+  }
+  .step:hover{transform:translateY(-4px);border-color:var(--diamond);box-shadow:0 12px 28px rgba(181,133,255,.14);}
+  .step-num{
+    width:36px;height:36px;border-radius:50%;margin-bottom:18px;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--diamond),var(--netherite));
+    font-family:var(--font-mono);font-weight:700;font-size:13px;color:#1b0630;
+  }
+  .step h3{font-family:var(--font-display);font-size:19px;margin-bottom:10px;}
+  .step p{color:var(--text-muted);font-size:14px;line-height:1.6;}
+
+  /* ---------- ZALETY / FEATURES ---------- */
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .feature-card{
+    background:var(--bg-panel);border:1px solid var(--stone);border-radius:8px;padding:26px;
+    transition:border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+  }
+  .feature-card:hover{transform:translateY(-4px);border-color:var(--diamond);box-shadow:0 12px 28px rgba(181,133,255,.14);}
+  .feature-icon{
+    width:44px;height:44px;border-radius:10px;margin-bottom:16px;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg, rgba(181,133,255,.22), rgba(255,95,174,.16));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .feature-icon svg{width:22px;height:22px;stroke:var(--diamond);}
+  .feature-card h3{font-family:var(--font-display);font-size:16px;margin-bottom:8px;}
+  .feature-card p{color:var(--text-muted);font-size:13.5px;line-height:1.6;}
+
+  /* ---------- PRICING ---------- */
+  .tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .tier{
+    background:var(--bg-panel);border:1px solid var(--stone);border-radius:6px;
+    padding:26px;display:flex;flex-direction:column;position:relative;
+    transition:border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+  }
+  .tier:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(0,0,0,.35);}
+  .tier.featured{border-color:var(--diamond);background:var(--bg-panel-raised);box-shadow:0 0 0 1px rgba(181,133,255,.25), 0 8px 28px rgba(181,133,255,.12);}
+  .tier.featured:hover{box-shadow:0 0 0 1px rgba(181,133,255,.4), 0 16px 36px rgba(181,133,255,.22);}
+  .tier-tag{
+    position:absolute;top:-11px;left:24px;background:var(--diamond);color:#1b0630;
+    font-family:var(--font-mono);font-size:11px;font-weight:600;padding:3px 10px;border-radius:2px;
+    letter-spacing:.03em;
+  }
+  /* Eleganckie, gradientowe odznaki z ikoną (zamiast pikselowej faktury bloków) */
+  .block-icon{
+    width:48px;height:48px;margin-bottom:18px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow: 0 8px 20px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .block-icon svg{width:24px;height:24px;}
+  .block-icon.dirt{background:linear-gradient(135deg,#a06a3d,#5c3319);}
+  .block-icon.stone{background:linear-gradient(135deg,#a5a8ad,#6c6f74);}
+  .block-icon.iron{background:linear-gradient(135deg,#f1ebe0,#b3a48f);}
+  .block-icon.iron svg{stroke:#3a3226;}
+  .block-icon.gold{background:linear-gradient(135deg,#fbe07a,#c8930f);}
+  .block-icon.gold svg{stroke:#4a3300;}
+  .block-icon.diamond{background:linear-gradient(135deg,#9df3ff,#3fb8c9);box-shadow:0 8px 24px rgba(86,214,224,.4), inset 0 1px 0 rgba(255,255,255,.3);}
+  .block-icon.diamond svg{stroke:#0b3a3f;}
+  .block-icon.emerald{background:linear-gradient(135deg,#6fe098,#1f9c57);}
+  .tier-name{font-family:var(--font-display);font-weight:700;font-size:20px;margin-bottom:4px;}
+  .tier-price{font-family:var(--font-mono);font-size:28px;font-weight:600;margin:10px 0 2px;}
+  .tier-price span{font-size:13px;color:var(--text-muted);font-weight:400;}
+  .tier-specs{margin:20px 0;flex:1;}
+  .tier-specs li{
+    display:flex;justify-content:space-between;font-size:13px;padding:8px 0;
+    border-bottom:1px solid var(--stone);color:var(--text-muted);
+  }
+  .tier-specs li:last-child{border-bottom:none;}
+  .tier-specs li b{color:var(--text-primary);font-family:var(--font-mono);font-weight:500;}
+  .tier .btn{justify-content:center;width:100%;margin-top:8px;}
+
+  /* ---------- FAQ ---------- */
+  .faq-item{border-bottom:1px solid var(--stone);padding:20px 0;}
+  .faq-q{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-family:var(--font-display);font-size:16px;font-weight:500;}
+  .faq-a{color:var(--text-muted);font-size:14px;max-height:0;overflow:hidden;transition:max-height .25s ease, padding .25s ease;}
+  .faq-item.open .faq-a{max-height:200px;padding-top:12px;}
+  .faq-plus{font-family:var(--font-mono);color:var(--diamond);transition:transform .2s;}
+  .faq-item.open .faq-plus{transform:rotate(45deg);}
+
+  /* ---------- FOOTER ---------- */
+  footer{border-top:1px solid var(--stone);padding:40px 0;}
+  .footer-inner{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--text-muted);}
+
+  /* ---------- MODAL (login/register) ---------- */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(10,11,15,.7);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;z-index:1000;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal{
+    background:var(--bg-panel-raised);border:1px solid var(--stone);border-radius:6px;
+    width:380px;padding:32px;position:relative;
+  }
+  .modal-close{position:absolute;top:16px;right:16px;color:var(--text-muted);font-size:18px;background:none;}
+  .modal h3{font-family:var(--font-display);font-size:22px;margin-bottom:6px;}
+  .modal p.sub{color:var(--text-muted);font-size:13px;margin-bottom:24px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12px;color:var(--text-muted);margin-bottom:6px;font-family:var(--font-mono);}
+  .field input{
+    width:100%;background:var(--bg-void);border:1px solid var(--stone-light);color:var(--text-primary);
+    padding:11px 12px;border-radius:3px;font-size:14px;font-family:var(--font-body);
+  }
+  .field input:focus{outline:none;border-color:var(--diamond);}
+  .modal .btn{width:100%;justify-content:center;margin-top:6px;}
+  .modal-switch{text-align:center;font-size:13px;color:var(--text-muted);margin-top:18px;}
+  .modal-switch a{color:var(--diamond);}
+
+  /* ---------- DASHBOARD ---------- */
+  #dashboard{display:none;min-height:100vh;}
+  .dash-shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh;}
+  .dash-sidebar{background:var(--bg-panel);border-right:1px solid var(--stone);padding:24px 18px;display:flex;flex-direction:column;}
+  .dash-nav{margin-top:32px;display:flex;flex-direction:column;gap:2px;}
+  .dash-nav button{
+    text-align:left;padding:10px 12px;border-radius:3px;background:none;color:var(--text-muted);
+    font-size:14px;font-family:var(--font-body);display:flex;align-items:center;gap:10px;
+  }
+  .dash-nav button.active, .dash-nav button:hover{background:var(--stone);color:var(--text-primary);}
+  .dash-nav .dot{width:6px;height:6px;background:var(--stone-light);border-radius:50%;}
+  .dash-nav button.active .dot{background:var(--diamond);}
+  .dash-main{padding:32px 40px;overflow-y:auto;}
+  .dash-topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;}
+  .dash-topbar h2{font-size:24px;margin:0;}
+  .user-chip{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-muted);}
+  .user-avatar{width:30px;height:30px;background:var(--netherite);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-weight:600;font-size:13px;}
+
+  .dash-view{display:none;}
+  .dash-view.active{display:block;}
+
+  .server-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;}
+  .server-card{
+    background:var(--bg-panel);border:1px solid var(--stone);border-radius:4px;padding:20px;cursor:pointer;
+    transition:border-color .15s;
+  }
+  .server-card:hover{border-color:var(--diamond);}
+  .server-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+  .status{display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.04em;}
+  .status .dot{width:7px;height:7px;border-radius:50%;background:var(--success);box-shadow:0 0 6px var(--success);}
+  .status.offline .dot{background:var(--danger);box-shadow:0 0 6px var(--danger);}
+  .server-name{font-family:var(--font-display);font-weight:600;font-size:16px;margin-bottom:4px;}
+  .server-ip{font-family:var(--font-mono);font-size:12px;color:var(--text-muted);margin-bottom:16px;}
+  .server-tier-badge{
+    display:inline-block;font-size:11px;font-family:var(--font-mono);padding:2px 8px;border-radius:2px;
+  }
+  .badge-diamond{background:rgba(181,133,255,.15);color:var(--diamond);}
+  .badge-gold{background:rgba(224,98,61,.15);color:var(--gold);}
+  .badge-netherite{background:rgba(255,95,174,.15);color:var(--netherite);}
+
+  /* Server detail / Pterodactyl embed */
+  .server-detail-head{display:flex;align-items:center;gap:14px;margin-bottom:24px;}
+  .back-link{color:var(--text-muted);font-size:13px;display:flex;align-items:center;gap:6px;}
+  .back-link:hover{color:var(--diamond);}
+  .panel-tabs{display:flex;gap:4px;border-bottom:1px solid var(--stone);margin-bottom:0;}
+  .panel-tabs button{
+    background:none;color:var(--text-muted);padding:10px 16px;font-size:13px;border-bottom:2px solid transparent;
+  }
+  .panel-tabs button.active{color:var(--text-primary);border-bottom-color:var(--diamond);}
+  .pterodactyl-frame{
+    background:#0d0e12;border:1px solid var(--stone);border-top:none;border-radius:0 0 4px 4px;
+    height:520px;display:flex;flex-direction:column;
+  }
+  .pterodactyl-fake-toolbar{
+    display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--stone);
+  }
+  .pterodactyl-fake-toolbar .btn{padding:6px 14px;font-size:12px;}
+  .console-log{
+    flex:1;padding:16px;font-family:var(--font-mono);font-size:12.5px;color:#9fe6a0;overflow-y:auto;line-height:1.7;
+  }
+  .console-log .muted{color:var(--text-muted);}
+  .console-log .warn{color:var(--gold);}
+  .integration-note{
+    margin-top:18px;padding:14px 16px;background:var(--bg-panel);border:1px dashed var(--stone-light);
+    border-radius:4px;font-size:12.5px;color:var(--text-muted);font-family:var(--font-mono);line-height:1.6;
+  }
+  .integration-note b{color:var(--diamond);}
+
+  .billing-card{background:var(--bg-panel);border:1px solid var(--stone);border-radius:4px;padding:24px;max-width:520px;}
+  .billing-row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--stone);font-size:14px;}
+  .billing-row:last-child{border-bottom:none;}
+  .billing-row .muted{color:var(--text-muted);}
+
+  /* ---------- REGULAMIN / POLICY ---------- */
+  .policy-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:40px;}
+  .policy-card{background:var(--bg-panel);border:1px solid var(--stone);border-radius:6px;padding:22px;}
+  .policy-card h3{font-family:var(--font-display);font-size:16px;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+  .policy-card h3 .tag{font-family:var(--font-mono);font-size:11px;color:var(--diamond);border:1px solid var(--stone-light);padding:1px 6px;border-radius:2px;}
+  .policy-card p{color:var(--text-muted);font-size:13.5px;line-height:1.6;}
+  .policy-note{background:rgba(181,133,255,.06);border:1px solid rgba(181,133,255,.25);border-radius:6px;padding:16px 20px;font-size:13.5px;color:var(--text-muted);margin-bottom:40px;}
+  .policy-note b{color:var(--diamond);}
+
+  /* ---------- RECEIPT / EMAIL PREVIEW ---------- */
+  .receipt-wrap{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start;}
+  @media (max-width:820px){ .receipt-wrap{grid-template-columns:1fr;} }
+  .receipt-mock{background:var(--bg-panel-raised);border:1px solid var(--stone-light);border-radius:8px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.35);}
+  .receipt-mock-head{background:var(--bg-panel);padding:14px 18px;border-bottom:1px solid var(--stone);font-family:var(--font-mono);font-size:12px;color:var(--text-muted);}
+  .receipt-mock-head b{color:var(--text-primary);}
+  .receipt-mock-body{padding:24px;}
+  .receipt-mock-body .r-title{font-family:var(--font-display);font-weight:700;font-size:18px;margin-bottom:4px;}
+  .receipt-mock-body .r-sub{color:var(--text-muted);font-size:13px;margin-bottom:20px;}
+  .receipt-line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px dashed var(--stone);font-size:13.5px;}
+  .receipt-line:last-of-type{border-bottom:none;}
+  .receipt-line span:first-child{color:var(--text-muted);}
+  .receipt-line span:last-child{font-family:var(--font-mono);}
+  .receipt-total{margin-top:14px;padding-top:14px;border-top:1px solid var(--stone-light);display:flex;justify-content:space-between;font-family:var(--font-display);font-weight:700;font-size:16px;}
+
+  @media(max-width:900px){
+    .tiers{grid-template-columns:1fr 1fr;}
+    .steps{grid-template-columns:1fr;}
+    .features{grid-template-columns:1fr 1fr;}
+    .dash-shell{grid-template-columns:1fr;}
+    .dash-sidebar{display:none;}
+    h1{font-size:36px;}
+    .giant-heading{font-size:32px;}
+    .hero-stats{gap:24px;flex-wrap:wrap;}
+  }
+  @media(max-width:560px){
+    .features{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ MARKETING SITE ============ -->
+<div id="marketing">
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="logo">
+        <svg class="logo-mark" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="eyeIris" x1="0" y1="0" x2="32" y2="32">
+              <stop offset="0%" stop-color="#b585ff"/>
+              <stop offset="100%" stop-color="#ff5fae"/>
+            </linearGradient>
+          </defs>
+          <path d="M2 16 Q16 2 30 16 Q16 30 2 16 Z" fill="url(#eyeIris)"/>
+          <rect x="13.5" y="7" width="5" height="18" rx="2.5" fill="#0b0713"/>
+          <rect class="pupil-core" x="14.7" y="10" width="2.6" height="6" rx="1.3" fill="#f3e8ff"/>
+        </svg>
+        EnderHost.pl
+      </div>
+      <nav class="nav-links">
+        <a href="#jak-to-dziala">Jak to działa</a>
+        <a href="#cennik">Cennik</a>
+        <a href="#faq">FAQ</a>
+        <a href="#regulamin">Regulamin</a>
+      </nav>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-ghost" onclick="openModal('login')">Zaloguj się</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <h1>Hosting serwerów<br><span class="accent">Minecraft</span></h1>
+      <div class="hero-ctas">
+        <button class="btn btn-primary" onclick="document.getElementById('cennik').scrollIntoView()">Zobacz plany →</button>
+        <button class="btn btn-ghost" onclick="openModal('register')">Załóż konto</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="zalety">
+    <div class="wrap">
+      <div class="section-head center">
+        <h2 class="giant-heading">Nasze <span class="accent">zalety</span></h2>
+        <p>To, na czym naprawdę zależy Ci przy hostingu serwera Minecraft.</p>
+      </div>
+      <div class="features">
+        <div class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><circle cx="7" cy="7" r=".6" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r=".6" fill="currentColor" stroke="none"/></svg></div>
+          <h3>Szybkie dyski NVMe</h3>
+          <p>Błyskawiczny odczyt i zapis danych — świat ładuje się natychmiast, bez lagów przy starcie.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
+          <h3>Szybki Anty-DDoS</h3>
+          <p>Automatyczna ochrona przed atakami — Twój serwer działa stabilnie, bez przerw i niespodzianek.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M4.5 19.5l2-2M17.5 6.5l2-2"/></svg></div>
+          <h3>Szybkie procesory</h3>
+          <p>Ryzen 9 5900X/5950X z wysokim taktowaniem — płynna rozgrywka nawet przy dużej liczbie graczy.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 16 0"/><path d="M4 12v4a2 2 0 0 0 2 2h1v-6H5a1 1 0 0 0-1 1z"/><path d="M20 12v4a2 2 0 0 1-2 2h-1v-6h1a1 1 0 0 1 1 1z"/></svg></div>
+          <h3>Szybka pomoc</h3>
+          <p>Wsparcie techniczne odpowiada szybko i konkretnie — bez czekania w nieskończoność na odpowiedź.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg></div>
+          <h3>Aktywacja &lt; 60 sekund</h3>
+          <p>Serwer jest gotowy do gry w mniej niż minutę od zaksięgowania płatności — bez czekania na maila.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
+          <h3>Wsparcie 24/7</h3>
+          <p>Jesteśmy dostępni o każdej porze, każdego dnia — pomoc czeka niezależnie od godziny.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="jak-to-dziala">
+    <div class="wrap">
+      <div class="section-head center">
+        <h2 class="giant-heading">Procesy</h2>
+        <p>Od zakupu do gry w trzy proste kroki — bez zbędnych formalności.</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">01</div>
+          <h3>Wybierz plan</h3>
+          <p>Dopasuj CPU, RAM i dysk do liczby graczy oraz rodzaju serwera, jaki chcesz postawić.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <h3>Zapłać przez Stripe</h3>
+          <p>Karta, BLIK lub Apple Pay. Płatność jest cykliczna i możesz ją anulować w każdej chwili.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <h3>Zacznij grać</h3>
+          <p>Panel, pliki, baza danych i backupy czekają od razu po płatności — bez czekania na maila z danymi.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cennik">
+    <div class="wrap">
+      <div class="section-head center">
+        <h2 class="giant-heading">Cennik</h2>
+        <p>Parametry CPU, RAM i dysku rosną razem z ceną — wybierz plan dopasowany do wielkości Twojego serwera.</p>
+      </div>
+      <div class="tiers">
+        <div class="tier">
+          <div class="block-icon dirt"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5z"/><path d="M12 2v20M3 7l9 5 9-5"/></svg></div>
+          <div class="tier-name">Dirt</div>
+          <div class="tier-price">6,99 zł<span>/mc</span></div>
+          <ul class="tier-specs">
+            <li>vCPU <b>1 rdzeń</b></li>
+            <li>RAM <b>2 GB</b></li>
+            <li>Dysk NVMe <b>10 GB</b></li>
+            <li>Sloty backupów <b>1</b></li>
+          </ul>
+          <button class="btn btn-ghost" onclick="startCheckout('dirt','Dirt','6,99 zł')">Wybierz Dirt</button>
+        </div>
+        <div class="tier">
+          <div class="block-icon stone"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5z"/><path d="M12 2v20M3 7l9 5 9-5"/></svg></div>
+          <div class="tier-name">Stone</div>
+          <div class="tier-price">12,99 zł<span>/mc</span></div>
+          <ul class="tier-specs">
+            <li>vCPU <b>2 rdzenie</b></li>
+            <li>RAM <b>3 GB</b></li>
+            <li>Dysk NVMe <b>15 GB</b></li>
+            <li>Sloty backupów <b>2</b></li>
+          </ul>
+          <button class="btn btn-ghost" onclick="startCheckout('stone','Stone','12,99 zł')">Wybierz Stone</button>
+        </div>
+        <div class="tier">
+          <div class="block-icon iron"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5z"/><path d="M12 2v20M3 7l9 5 9-5"/></svg></div>
+          <div class="tier-name">Iron</div>
+          <div class="tier-price">19,99 zł<span>/mc</span></div>
+          <ul class="tier-specs">
+            <li>vCPU <b>2 rdzenie</b></li>
+            <li>RAM <b>4 GB</b></li>
+            <li>Dysk NVMe <b>20 GB</b></li>
+            <li>Sloty backupów <b>2</b></li>
+          </ul>
+          <button class="btn btn-ghost" onclick="startCheckout('iron','Iron','19,99 zł')">Wybierz Iron</button>
+        </div>
+        <div class="tier">
+          <div class="block-icon gold"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5z"/><path d="M12 2v20M3 7l9 5 9-5"/></svg></div>
+          <div class="tier-name">Gold</div>
+          <div class="tier-price">32,99 zł<span>/mc</span></div>
+          <ul class="tier-specs">
+            <li>vCPU <b>4 rdzenie</b></li>
+            <li>RAM <b>8 GB</b></li>
+            <li>Dysk NVMe <b>40 GB</b></li>
+            <li>Sloty backupów <b>3</b></li>
+          </ul>
+          <button class="btn btn-ghost" onclick="startCheckout('gold','Gold','32,99 zł')">Wybierz Gold</button>
+        </div>
+        <div class="tier featured">
+          <div class="tier-tag">Najczęściej wybierany</div>
+          <div class="block-icon diamond"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5z"/><path d="M12 2v20M3 7l9 5 9-5"/></svg></div>
+          <div class="tier-name">Diamond</div>
+          <div class="tier-price">54,99 zł<span>/mc</span></div>
+          <ul class="tier-specs">
+            <li>vCPU <b>6 rdzeni</b></li>
+            <li>RAM <b>16 GB</b></li>
+            <li>Dysk NVMe <b>80 GB</b></li>
+            <li>Sloty backupów <b>4</b></li>
+          </ul>
+          <button class="btn btn-primary" onclick="startCheckout('diamond','Diamond','54,99 zł')">Wybierz Diamond</button>
+        </div>
+        <div class="tier">
+          <div class="block-icon emerald"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5z"/><path d="M12 2v20M3 7l9 5 9-5"/></svg></div>
+          <div class="tier-name">Emerald</div>
+          <div class="tier-price">84,99 zł<span>/mc</span></div>
+          <ul class="tier-specs">
+            <li>vCPU <b>8 rdzeni</b></li>
+            <li>RAM <b>32 GB</b></li>
+            <li>Dysk NVMe <b>160 GB</b></li>
+            <li>Sloty backupów <b>5</b></li>
+          </ul>
+          <button class="btn btn-ghost" onclick="startCheckout('emerald','Emerald','84,99 zł')">Wybierz Emerald</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap" style="max-width:760px;">
+      <div class="section-head">
+        <div class="eyebrow">FAQ</div>
+        <h2>Zanim zapytasz na czacie</h2>
+      </div>
+      <div class="faq-list">
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)"><span>Czy mogę zmienić plan w trakcie trwania okresu?</span><span class="faq-plus">+</span></div>
+          <div class="faq-a">Tak, przejście na wyższą warstwę jest natychmiastowe, a różnica w cenie rozliczana proporcjonalnie przez Stripe.</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)"><span>Jaki panel zarządzania jest używany?</span><span class="faq-plus">+</span></div>
+          <div class="faq-a">Pterodactyl Panel — konsola, menedżer plików, harmonogram zadań i bazy danych dostępne bezpośrednio z Twojego konta.</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)"><span>Czy mogę zainstalować własne modpacki?</span><span class="faq-plus">+</span></div>
+          <div class="faq-a">Tak — obsługujemy Vanilla, Paper, Forge, Fabric oraz instalację modpacków z pliku lub linku CurseForge.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="regulamin">
+    <div class="wrap" style="max-width:900px;">
+      <div class="section-head">
+        <div class="eyebrow">Regulamin i płatności</div>
+        <h2>Zanim dokonasz zakupu</h2>
+        <p>Krótko i szczerze o tym, jak działamy — bez prawniczego bełkotu.</p>
+      </div>
+
+      <div class="policy-note">
+        <b>Status działalności:</b> EnderHost.pl nie jest zarejestrowaną działalnością gospodarczą — prowadzimy ten projekt prywatnie, bez rejestracji firmy w CEIDG/KRS. Z tego powodu <b>nie wystawiamy faktur VAT</b>. Każdy zakup potwierdzamy <b>paragonem elektronicznym</b> (potwierdzeniem płatności), który wysyłamy automatycznie na adres e-mail podany przy zakładaniu konta.
+      </div>
+
+      <div class="policy-grid">
+        <div class="policy-card">
+          <h3>Potwierdzenie zakupu <span class="tag">automatyczne</span></h3>
+          <p>Po każdej udanej płatności system wysyła e-mail z numerem zamówienia, nazwą wykupionego planu, kwotą oraz datą, do której serwer jest aktywny. To Twój dowód zakupu — warto go zachować.</p>
+        </div>
+        <div class="policy-card">
+          <h3>Ceny</h3>
+          <p>Podane ceny są cenami ostatecznymi (nie doliczamy VAT, ponieważ nie jesteśmy jego płatnikiem). Płatności obsługuje zewnętrzny operator — Stripe — my nie przechowujemy danych Twojej karty.</p>
+        </div>
+        <div class="policy-card">
+          <h3>Zwroty i reklamacje</h3>
+          <p>Problem z serwerem zgłoś w ciągu 14 dni od zakupu przez kontakt podany w stopce. Reklamacje rozpatrujemy indywidualnie — w uzasadnionych przypadkach (np. serwer niedziałający z naszej winy) zwracamy środki lub przedłużamy okres usługi.</p>
+        </div>
+        <div class="policy-card">
+          <h3>Odpowiedzialność</h3>
+          <p>Usługę świadczymy w miarę możliwości (best-effort) i staramy się utrzymać deklarowany uptime, ale — jako podmiot nieprowadzący zarejestrowanej działalności — nie ponosimy odpowiedzialności za utracone dane lub przestoje wynikłe z przyczyn od nas niezależnych. Zalecamy regularne kopie zapasowe świata.</p>
+        </div>
+        <div class="policy-card">
+          <h3>Dane osobowe</h3>
+          <p>Przetwarzamy wyłącznie dane potrzebne do świadczenia usługi: nazwę użytkownika, e-mail i dane rozliczeniowe obsługiwane przez Stripe. Nie sprzedajemy ani nie udostępniamy Twoich danych osobom trzecim. Konto i powiązane dane możesz w każdej chwili poprosić o usunięcie.</p>
+        </div>
+        <div class="policy-card">
+          <h3>Zasady korzystania</h3>
+          <p>Zabronione jest hostowanie treści niezgodnych z prawem polskim oraz wykorzystywanie serwera do działań szkodliwych wobec osób trzecich (np. ataków DDoS). Naruszenie może skutkować zawieszeniem lub usunięciem serwera bez zwrotu środków.</p>
+        </div>
+      </div>
+
+      <div class="section-head" id="polityka-prywatnosci">
+        <div class="eyebrow">Podgląd wiadomości</div>
+        <h2>Co dostaniesz na e-mail po zakupie</h2>
+        <p>Automatyczne potwierdzenie trafia na adres podany przy rejestracji konta, zaraz po zaksięgowaniu płatności.</p>
+      </div>
+
+      <div class="receipt-wrap">
+        <div class="receipt-mock">
+          <div class="receipt-mock-head">Od: <b>EnderHost.pl</b> &lt;paragony@enderhost.pl&gt; · Do: <b id="rmEmailTo">twoj@email.pl</b></div>
+          <div class="receipt-mock-body">
+            <div class="r-title">Potwierdzenie zakupu — dziękujemy! 🎮</div>
+            <div class="r-sub">To jest Twój elektroniczny paragon. Nie jesteśmy płatnikiem VAT, więc nie wystawiamy faktury.</div>
+            <div class="receipt-line"><span>Numer zamówienia</span><span id="rmOrderNo">EH-284617</span></div>
+            <div class="receipt-line"><span>Plan</span><span id="rmPlan">Diamond</span></div>
+            <div class="receipt-line"><span>Data zakupu</span><span id="rmDate">03.08.2026</span></div>
+            <div class="receipt-line"><span>Aktywny do</span><span id="rmExpiry">03.09.2026</span></div>
+            <div class="receipt-line"><span>Metoda płatności</span><span id="rmMethod">Visa •••• 4242</span></div>
+            <div class="receipt-total"><span>Zapłacono</span><span id="rmTotal">54,99 zł</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="policy-card" style="margin-bottom:16px;">
+            <h3>Co zawiera wiadomość <span class="tag">bot@enderhost</span></h3>
+            <p>Numer zamówienia, nazwę i parametry planu, kwotę, datę zakupu, datę wygaśnięcia/odnowienia oraz link bezpośrednio do panelu klienta.</p>
+          </div>
+          <div class="policy-card">
+            <h3>Kiedy jest wysyłana</h3>
+            <p>Natychmiast po potwierdzeniu płatności przez Stripe (webhook <code>checkout.session.completed</code>) — zwykle w kilka sekund po zakupie, zanim jeszcze zdążysz wrócić na stronę.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <div>© 2026 EnderHost.pl. Wszystkie prawa zastrzeżone. Nie jesteśmy zarejestrowaną działalnością gospodarczą — nie wystawiamy faktur VAT, jedynie paragony/potwierdzenia zakupu na e-mail.</div>
+      <div style="display:flex;gap:20px;">
+        <a href="#regulamin">Regulamin</a>
+        <a href="#polityka-prywatnosci">Polityka prywatności</a>
+        <a href="#">Status serwerów</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- ============ LOGIN / REGISTER MODAL ============ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="loginForm">
+      <h3>Zaloguj się</h3>
+      <p class="sub">Wejdź do panelu i zarządzaj swoimi serwerami.</p>
+      <div class="field"><label>E-mail</label><input type="email" placeholder="ty@example.com" id="loginEmail"></div>
+      <div class="field"><label>Hasło</label><input type="password" placeholder="••••••••" id="loginPass"></div>
+      <button class="btn btn-primary" onclick="doLogin()">Zaloguj się</button>
+      <div class="modal-switch">Nie masz konta? <a onclick="openModal('register')">Zarejestruj się</a></div>
+    </div>
+    <div id="registerForm" style="display:none;">
+      <h3>Załóż konto</h3>
+      <p class="sub">Konto EnderHost.pl daje dostęp do panelu klienta i Pterodactyl.</p>
+      <div class="field"><label>Nazwa użytkownika</label><input type="text" placeholder="Steve123" id="regUser"></div>
+      <div class="field"><label>E-mail</label><input type="email" placeholder="ty@example.com" id="regEmail"></div>
+      <div class="field"><label>Hasło</label><input type="password" placeholder="••••••••" id="regPass"></div>
+      <button class="btn btn-primary" onclick="doRegister()">Utwórz konto</button>
+      <div class="modal-switch">Masz już konto? <a onclick="openModal('login')">Zaloguj się</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DASHBOARD (client panel) ============ -->
+<div id="dashboard">
+  <div class="dash-shell">
+    <aside class="dash-sidebar">
+      <div class="logo">
+        <svg class="logo-mark" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="eyeIris" x1="0" y1="0" x2="32" y2="32">
+              <stop offset="0%" stop-color="#b585ff"/>
+              <stop offset="100%" stop-color="#ff5fae"/>
+            </linearGradient>
+          </defs>
+          <path d="M2 16 Q16 2 30 16 Q16 30 2 16 Z" fill="url(#eyeIris)"/>
+          <rect x="13.5" y="7" width="5" height="18" rx="2.5" fill="#0b0713"/>
+          <rect class="pupil-core" x="14.7" y="10" width="2.6" height="6" rx="1.3" fill="#f3e8ff"/>
+        </svg>
+        EnderHost.pl
+      </div>
+      <nav class="dash-nav">
+        <button class="active" data-view="servers" onclick="switchView('servers')"><span class="dot"></span>Moje serwery</button>
+        <button data-view="billing" onclick="switchView('billing')"><span class="dot"></span>Płatności</button>
+        <button data-view="settings" onclick="switchView('settings')"><span class="dot"></span>Ustawienia konta</button>
+      </nav>
+      <button class="btn btn-primary" style="width:100%;margin-top:14px;" onclick="goToPricing()">+ Kup kolejny serwer</button>
+      <div style="margin-top:auto;padding-top:20px;">
+        <button class="btn btn-ghost" style="width:100%;" onclick="doLogout()">Wyloguj się</button>
+      </div>
+    </aside>
+
+    <main class="dash-main">
+      <div class="dash-topbar">
+        <h2 id="dashTitle">Moje serwery</h2>
+        <div class="user-chip">
+          <div class="user-avatar" id="userInitial">S</div>
+          <span id="userNameLabel">Steve123</span>
+        </div>
+      </div>
+
+      <!-- VIEW: server list -->
+      <div class="dash-view active" id="view-servers">
+        <div class="server-grid" id="serverGrid">
+          <p style="color:var(--text-muted);font-size:14px;">Ładowanie serwerów…</p>
+        </div>
+      </div>
+
+      <!-- Klik na kartę serwera otwiera prawdziwy panel Pterodactyl w nowej karcie
+           (Pterodactyl nie ma oficjalnego SSO do osadzenia panelu w iframe —
+           patrz uwaga w backend/pterodactyl.js) -->
+
+
+      <!-- VIEW: billing -->
+      <div class="dash-view" id="view-billing">
+        <div class="billing-card">
+          <div class="billing-row"><span>Aktywny plan</span><span><b>Diamond</b></span></div>
+          <div class="billing-row"><span class="muted">Kolejna płatność</span><span>05.09.2026 · 54,99 zł</span></div>
+          <div class="billing-row"><span class="muted">Metoda płatności</span><span>Visa •••• 4242</span></div>
+          <button class="btn btn-primary" style="width:100%;margin-top:20px;" onclick="alert('Tu podłącz Stripe Customer Portal / Checkout Session (backend).')">Zarządzaj subskrypcją (Stripe)</button>
+        </div>
+        <div class="integration-note" style="max-width:520px;">
+          <b>Uwaga deweloperska:</b> przycisk powinien wywoływać endpoint backendu tworzący
+          Stripe Checkout Session lub przekierowujący do Stripe Customer Portal,
+          powiązany z customer_id zapisanym przy koncie użytkownika.
+        </div>
+      </div>
+
+      <!-- VIEW: settings -->
+      <div class="dash-view" id="view-settings">
+        <div class="billing-card">
+          <div class="field"><label>Nazwa użytkownika</label><input type="text" value="Steve123"></div>
+          <div class="field"><label>E-mail</label><input type="email" value="steve@example.com"></div>
+          <div class="field"><label>Nowe hasło</label><input type="password" placeholder="••••••••"></div>
+          <button class="btn btn-primary" style="width:100%;">Zapisz zmiany</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  // Backend jest wystawiony przez nginx pod /api/ na tej samej domenie/IP,
+  // więc zwykłe względne ścieżki fetch('/api/...') wystarczą — bez CORS.
+  const API = '/api';
+  let currentUser = null; // prawdziwe źródło prawdy o zalogowaniu — nie stan widoczności DOM
+
+  // -------- Modal handling --------
+  function openModal(type){
+    document.getElementById('modalOverlay').classList.add('show');
+    document.getElementById('loginForm').style.display = type==='login' ? 'block':'none';
+    document.getElementById('registerForm').style.display = type==='register' ? 'block':'none';
+  }
+  function closeModal(){
+    document.getElementById('modalOverlay').classList.remove('show');
+  }
+
+  // -------- Prawdziwa rejestracja --------
+  async function doRegister(){
+    const username = document.getElementById('regUser').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPass').value;
+
+    if(!username || !email || password.length < 8){
+      alert('Podaj nazwę użytkownika, e-mail i hasło (min. 8 znaków).');
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API}/auth/register`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        credentials: 'include',
+        body: JSON.stringify({ username, email, password }),
+      });
+      const data = await res.json();
+      if(!res.ok){ alert(data.error || 'Nie udało się założyć konta.'); return; }
+
+      closeModal();
+
+      // Konto w Pterodactyl dostaje osobne, losowe hasło — pokazujemy je raz.
+      if(data.pterodactylCredentials){
+        alert(
+          'Konto EnderHost.pl utworzone!\n\n' +
+          'Dostęp do panelu Pterodactyl (zapisz to hasło, nie pokażemy go drugi raz):\n' +
+          'E-mail: ' + data.pterodactylCredentials.email + '\n' +
+          'Hasło: ' + data.pterodactylCredentials.password
+        );
+      }
+
+      enterDashboard(data.user);
+
+      // Jeśli rejestracja nastąpiła po kliknięciu planu na cenniku, dokończ zakup
+      if(window.pendingPlan){
+        await startCheckout(window.pendingPlan.key, window.pendingPlan.name, window.pendingPlan.price);
+        window.pendingPlan = null;
+      }
+    } catch(err){
+      console.error(err);
+      alert('Błąd połączenia z serwerem. Spróbuj ponownie.');
+    }
+  }
+
+  // -------- Prawdziwe logowanie --------
+  async function doLogin(){
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPass').value;
+
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        credentials: 'include',
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if(!res.ok){ alert(data.error || 'Nieprawidłowy e-mail lub hasło.'); return; }
+
+      closeModal();
+      enterDashboard(data.user);
+    } catch(err){
+      console.error(err);
+      alert('Błąd połączenia z serwerem. Spróbuj ponownie.');
+    }
+  }
+
+  async function doLogout(){
+    await fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(()=>{});
+    currentUser = null;
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('marketing').style.display = 'block';
+  }
+
+  // Wraca z panelu klienta do cennika na stronie głównej, BEZ wylogowania —
+  // sesja (ciasteczko) zostaje aktywna, więc kolejny zakup od razu trafi
+  // do prawdziwego /api/checkout zamiast pokazywać formularz rejestracji.
+  function goToPricing(){
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('marketing').style.display = 'block';
+    document.getElementById('cennik').scrollIntoView();
+  }
+
+  function enterDashboard(user){
+    currentUser = user;
+    document.getElementById('marketing').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    document.getElementById('userNameLabel').innerText = user.username;
+    document.getElementById('userInitial').innerText = user.username.charAt(0).toUpperCase();
+    switchView('servers');
+    loadServers();
+  }
+
+  // Przy każdym wejściu na stronę sprawdź czy jest ważna sesja (ciasteczko) —
+  // jeśli tak, wejdź od razu do panelu zamiast pokazywać landing page.
+  async function checkExistingSession(){
+    try {
+      const res = await fetch(`${API}/auth/me`, { credentials: 'include' });
+      if(res.ok){
+        const data = await res.json();
+        enterDashboard(data.user);
+      }
+    } catch(err){ /* niezalogowany — zostań na landing page */ }
+  }
+  checkExistingSession();
+
+  // -------- Lista serwerów z prawdziwego Pterodactyl API --------
+  async function loadServers(){
+    const grid = document.getElementById('serverGrid');
+    grid.innerHTML = '<p style="color:var(--text-muted);font-size:14px;">Ładowanie serwerów…</p>';
+    try {
+      const res = await fetch(`${API}/servers`, { credentials: 'include' });
+      const data = await res.json();
+      if(!res.ok){ grid.innerHTML = '<p style="color:var(--text-muted);font-size:14px;">Nie udało się pobrać listy serwerów.</p>'; return; }
+
+      if(!data.servers || data.servers.length === 0){
+        grid.innerHTML = '<p style="color:var(--text-muted);font-size:14px;">Nie masz jeszcze żadnego serwera — wybierz plan w cenniku, żeby go utworzyć.</p>';
+        return;
+      }
+
+      grid.innerHTML = data.servers.map(s => `
+        <div class="server-card" onclick="window.open('${s.panelUrl}', '_blank')">
+          <div class="server-card-top">
+            <span class="status"><span class="dot"></span>Otwórz w panelu →</span>
+          </div>
+          <div class="server-name">${s.name}</div>
+          <div class="server-ip" style="margin-bottom:4px;">UUID: ${s.uuid.slice(0,8)}…</div>
+        </div>
+      `).join('');
+    } catch(err){
+      console.error(err);
+      grid.innerHTML = '<p style="color:var(--text-muted);font-size:14px;">Błąd połączenia z serwerem.</p>';
+    }
+  }
+
+  // -------- Dashboard view switching --------
+  function switchView(view){
+    document.querySelectorAll('.dash-view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+view).classList.add('active');
+    document.querySelectorAll('.dash-nav button').forEach(b=>b.classList.remove('active'));
+    const navBtn = document.querySelector('.dash-nav button[data-view="'+view+'"]');
+    if(navBtn) navBtn.classList.add('active');
+    const titles = {servers:'Moje serwery', billing:'Płatności', settings:'Ustawienia konta'};
+    if(titles[view]) document.getElementById('dashTitle').innerText = titles[view];
+    if(view === 'servers') loadServers();
+  }
+
+  // -------- Prawdziwy checkout Stripe --------
+  async function startCheckout(planKey, planName, price){
+    // Niezalogowany? Zapamiętaj wybrany plan i najpierw poproś o rejestrację.
+    const isLoggedIn = !!currentUser;
+    if(!isLoggedIn){
+      window.pendingPlan = { key: planKey, name: planName, price: price };
+      openModal('register');
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API}/checkout`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        credentials: 'include',
+        body: JSON.stringify({ plan: planKey }),
+      });
+      const data = await res.json();
+      if(!res.ok){ alert(data.error || 'Nie udało się rozpocząć płatności.'); return; }
+      window.location.href = data.url; // przekierowanie do Stripe Checkout
+    } catch(err){
+      console.error(err);
+      alert('Błąd połączenia z serwerem płatności.');
+    }
+  }
+
+  // -------- FAQ accordion --------
+  function toggleFaq(el){
+    el.parentElement.classList.toggle('open');
+  }
+
+  // =========================================================================
+  // BOT POTWIERDZAJĄCY ZAKUP — e-mail z paragonem po opłaceniu hostingu
+  // =========================================================================
+  // WAŻNE (uwaga deweloperska): przeglądarka NIE MOŻE wysyłać e-maili sama —
+  // wymagałoby to ujawnienia danych SMTP/klucza API dostawcy poczty w kodzie
+  // klienta, co jest niebezpieczne. Wysyłkę musi wykonać BACKEND, w reakcji
+  // na webhook Stripe `checkout.session.completed` (niezależnie od tego, czy
+  // klient wróci na tę stronę czy zamknie kartę zaraz po płatności).
+  //
+  // Poniżej: (1) gotowy szablon HTML e-maila do skopiowania do backendu
+  // (Nodemailer / Resend / AWS SES — cokolwiek już podłączone pod ${API}),
+  // (2) funkcja, która na TEJ stronie tylko wyświetla podgląd tego, co bot
+  // wyśle, oraz (3) obsługa powrotu z płatności Stripe.
+
+  // Przykładowy sugerowany kształt payloadu z webhooka Stripe -> mailer:
+  // {
+  //   orderNumber: "EH-284617",     // np. `EH-` + losowy numer / ID sesji Stripe
+  //   planName: "Diamond",
+  //   priceFormatted: "54,99 zł",
+  //   purchaseDate: "03.08.2026",
+  //   expiresAt: "03.09.2026",      // data odnowienia / wygaśnięcia usługi
+  //   paymentMethod: "Visa •••• 4242",
+  //   customerEmail: "gracz@example.com",
+  //   panelUrl: "https://panel.enderhost.pl"
+  // }
+
+  // Szablon HTML e-maila — do wklejenia po stronie backendu (np. w pliku
+  // backend/mailer.js) i wysłania przez wybraną usługę pocztową.
+  function buildReceiptEmailHtml(order){
+    return `
+      <div style="font-family:Arial,sans-serif;background:#0b0713;padding:32px;color:#eef0f3;">
+        <div style="max-width:480px;margin:0 auto;background:#150e22;border:1px solid #2c1f42;border-radius:8px;overflow:hidden;">
+          <div style="background:#1b1230;padding:16px 24px;font-size:13px;color:#8b8f9c;">EnderHost.pl — potwierdzenie zakupu</div>
+          <div style="padding:24px;">
+            <h2 style="margin:0 0 6px;">Dziękujemy za zakup! 🎮</h2>
+            <p style="color:#8b8f9c;font-size:13px;margin:0 0 20px;">
+              To jest elektroniczny paragon. Nie jesteśmy płatnikiem VAT, dlatego nie wystawiamy faktury —
+              niniejsza wiadomość jest Twoim dowodem zakupu.
+            </p>
+            <table style="width:100%;font-size:14px;border-collapse:collapse;">
+              <tr><td style="padding:8px 0;color:#8b8f9c;">Numer zamówienia</td><td style="padding:8px 0;text-align:right;">${order.orderNumber}</td></tr>
+              <tr><td style="padding:8px 0;color:#8b8f9c;">Plan</td><td style="padding:8px 0;text-align:right;">${order.planName}</td></tr>
+              <tr><td style="padding:8px 0;color:#8b8f9c;">Data zakupu</td><td style="padding:8px 0;text-align:right;">${order.purchaseDate}</td></tr>
+              <tr><td style="padding:8px 0;color:#8b8f9c;">Aktywny do</td><td style="padding:8px 0;text-align:right;">${order.expiresAt}</td></tr>
+              <tr><td style="padding:8px 0;color:#8b8f9c;">Metoda płatności</td><td style="padding:8px 0;text-align:right;">${order.paymentMethod}</td></tr>
+              <tr><td style="padding:12px 0 0;font-weight:bold;border-top:1px solid #2c1f42;">Zapłacono</td><td style="padding:12px 0 0;text-align:right;font-weight:bold;border-top:1px solid #2c1f42;">${order.priceFormatted}</td></tr>
+            </table>
+            <a href="${order.panelUrl}" style="display:inline-block;margin-top:24px;background:#b585ff;color:#1b0630;padding:10px 20px;border-radius:4px;text-decoration:none;font-weight:600;font-size:14px;">Otwórz panel klienta →</a>
+            <p style="color:#8b8f9c;font-size:11px;margin-top:24px;">
+              EnderHost.pl działa jako projekt prywatny (bez rejestracji działalności gospodarczej) —
+              pytania: kontakt@enderhost.pl
+            </p>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // Sugerowany pseudokod backendu (Node.js, do wklejenia poza tym plikiem):
+  //
+  // stripeWebhookRouter.post('/webhook', async (req, res) => {
+  //   const event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
+  //   if (event.type === 'checkout.session.completed') {
+  //     const session = event.data.object;
+  //     const order = {
+  //       orderNumber: 'EH-' + session.id.slice(-6).toUpperCase(),
+  //       planName: session.metadata.planName,
+  //       priceFormatted: (session.amount_total / 100).toFixed(2).replace('.', ',') + ' zł',
+  //       purchaseDate: new Date().toLocaleDateString('pl-PL'),
+  //       expiresAt: addOneMonth(new Date()).toLocaleDateString('pl-PL'),
+  //       paymentMethod: 'Karta',
+  //       customerEmail: session.customer_details.email,
+  //       panelUrl: 'https://panel.enderhost.pl'
+  //     };
+  //     await mailer.send({
+  //       to: order.customerEmail,
+  //       subject: `Potwierdzenie zakupu — zamówienie ${order.orderNumber}`,
+  //       html: buildReceiptEmailHtml(order)
+  //     });
+  //   }
+  //   res.json({received:true});
+  // });
+
+  // -------- Podgląd wiadomości na stronie (element #regulamin) --------
+  // Wypełnia makietę e-maila przykładowymi/rzeczywistymi danymi, żeby było
+  // widać dokładnie to, co bot wysyła po zakupie.
+  function renderReceiptPreview(order){
+    const o = order || {
+      orderNumber: 'EH-' + Math.floor(100000 + Math.random()*900000),
+      planName: 'Diamond',
+      priceFormatted: '54,99 zł',
+      purchaseDate: new Date().toLocaleDateString('pl-PL'),
+      expiresAt: new Date(Date.now() + 30*24*60*60*1000).toLocaleDateString('pl-PL'),
+      paymentMethod: 'Visa •••• 4242',
+      customerEmail: (currentUser && currentUser.email) || 'twoj@email.pl'
+    };
+    const set = (id, val) => { const el = document.getElementById(id); if(el) el.innerText = val; };
+    set('rmOrderNo', o.orderNumber);
+    set('rmPlan', o.planName);
+    set('rmDate', o.purchaseDate);
+    set('rmExpiry', o.expiresAt);
+    set('rmMethod', o.paymentMethod);
+    set('rmTotal', o.priceFormatted);
+    set('rmEmailTo', o.customerEmail);
+  }
+  renderReceiptPreview();
+
+  // -------- Obsługa powrotu z płatności Stripe --------
+  // Backend powinien skonfigurować Stripe Checkout Session z:
+  //   success_url: 'https://enderhost.pl/?zakup=sukces&session_id={CHECKOUT_SESSION_ID}'
+  // Sam e-mail z paragonem wysyła webhook (patrz wyżej) — niezależnie od tego,
+  // czy użytkownik w ogóle tu wróci. Ten fragment tylko pokazuje przyjazny
+  // komunikat i (opcjonalnie) dociąga szczegóły zamówienia do podglądu/dashboardu.
+  async function handleCheckoutReturn(){
+    const params = new URLSearchParams(window.location.search);
+    if(params.get('zakup') !== 'sukces') return;
+
+    try {
+      // Endpoint do dodania w backendzie: zwraca dane zamówienia po session_id,
+      // żeby front mógł np. odświeżyć widok billing / pokazać numer zamówienia.
+      const res = await fetch(`${API}/checkout/confirm?session_id=${encodeURIComponent(params.get('session_id')||'')}`, { credentials:'include' });
+      if(res.ok){
+        const data = await res.json();
+        renderReceiptPreview(data.order);
+      }
+    } catch(err){ /* endpoint może jeszcze nie istnieć — pomiń cicho */ }
+
+    alert('Płatność potwierdzona! Wysłaliśmy paragon z numerem zamówienia i datą wygaśnięcia na Twój e-mail.');
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+  handleCheckoutReturn();
+</script>
+
+</body>
+</html>
